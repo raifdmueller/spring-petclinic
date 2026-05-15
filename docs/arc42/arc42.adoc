@@ -1,0 +1,371 @@
+= arc42 -- Architecture Documentation: Spring PetClinic
+:toc: left
+:toclevels: 3
+:sectnums:
+:source-highlighter: rouge
+
+Phase 2 synthesis of the *Q3* branch of `../socratic/QUESTION_TREE.adoc`,
+following the https://arc42.org template. Every claim cites a Q-ID
+and/or a `file:line`. Statements taken from team responses are marked
+`(team answer)`.
+
+== 1. Introduction and Goals (Q3.1)
+
+=== 1.1 Requirements overview
+
+See `../prd/prd.adoc`. This software is a *Spring Framework code
+demonstration* rather than a production veterinary system
+(Q1.5, Q3.1.1 team answers). All requirements are scoped accordingly.
+
+=== 1.2 Quality goals
+
+`(team answer Q4.8.4)` -- the top-three quality goals are:
+
+. *Demoability* -- features should obviously demonstrate a Spring
+  capability.
+. *Readability* -- source should favour clarity over cleverness.
+. *Maintainability* -- the codebase must remain trivially buildable
+  with both Maven and Gradle on Java 17 (Q3.2.1, Q3.9.7.1).
+
+ISO 25010 characteristics referenced where relevant in
+`../prd/prd.adoc` (PRD-NF04..PRD-NF11).
+
+=== 1.3 Stakeholders
+
+[cols="1,3", options="header"]
+|===
+| Role       | Concern
+
+| Developer / Reader | Sees idiomatic Spring patterns (Q1.4).
+| Demo audience      | Sees features working end-to-end (Q3.1.1 team answer).
+| Test-User          | Synthetic actor for all use cases (Q2.* team answer Q2.1.1).
+| (no production user) | -- (Q1.3 team answer)
+|===
+
+== 2. Architecture Constraints (Q3.2)
+
+[cols="1,3", options="header"]
+|===
+| Constraint                            | Evidence
+
+| Java 17                               | `pom.xml:19`
+| Spring Boot 4.0.3                     | `pom.xml:8`
+| Both Maven and Gradle wrappers committed | `mvnw`, `gradlew`, `build.gradle`, `pom.xml`; `(team answer Q3.9.7.1)`
+| Three supported databases (H2, MySQL, PostgreSQL) | `application*.properties`, `db/<vendor>/`
+| GraalVM native image must continue to build | `PetClinicRuntimeHints.java:28-35`
+| `spring.jpa.hibernate.ddl-auto=none`; schemas hand-managed | `application.properties:9`, `db/h2/schema.sql:1-65`
+| No production performance SLA `(team answer Q3.2.6 / Q4.2.1)` | --
+|===
+
+== 3. System Scope and Context (Q3.3)
+
+=== 3.1 Business context
+
+A single browser-based actor (*Test-User*) interacts with the
+application. There are *no* external systems: no outbound HTTP
+clients, no message brokers, no payment gateways, no mail gateways
+(`Q3.3.1`, repository survey of `src/main/java/`).
+
+[source]
+----
++-------------+        HTTP        +----------------+        JDBC        +-------+
+|  Test-User  | <----------------> | Spring PetClinic| <----------------> |  RDB  |
+| (browser)   |                    |    (Tomcat)     |                    | H2/MySQL/PG |
++-------------+                    +----------------+                    +-------+
+----
+
+=== 3.2 Technical context
+
+* Inbound: HTTP/HTTPS on default Spring Boot port 8080.
+* Outbound: JDBC to the configured database (H2 by default, MySQL or
+  PostgreSQL when the matching Spring profile is active).
+* No other external interface.
+
+== 4. Solution Strategy (Q3.4)
+
+=== 4.1 Architectural style
+
+Classical *layered server-rendered MVC monolith* (Q3.4.1):
+
+`Controller --> Repository (Spring Data JPA) --> JPA Entity --> RDBMS`
+plus *Thymeleaf views* for rendering.
+
+=== 4.2 Decomposition
+
+Three Java packages under
+`org.springframework.samples.petclinic` (Q3.4.2):
+
+* `owner` -- Owner / Pet / Visit / PetType use cases.
+* `vet` -- Vet / Specialty read-only use cases.
+* `system` -- Web config (i18n), cache config, welcome, crash.
+
+Shared `model` package provides `BaseEntity`, `NamedEntity`, `Person`
+superclasses (Q3.12).
+
+=== 4.3 Why a monolith?
+
+`(team answer Q1.5 / Q3.4.3)` -- the demo intentionally remains a
+monolith because the microservices variant lives in a *separate*
+project (`spring-petclinic-microservices`); this repo is the
+single-deployable demo.
+
+=== 4.4 Why no Spring Security?
+
+`(team answer Q3.8.11)` -- "it is a demo for the Spring Web-Framework,
+not the Spring-Security Framework". Documented as ADR-006.
+
+=== 4.5 Why server-side Thymeleaf, not SPA?
+
+`(team answer Q3.9.2.1)` -- "decision to demo Thymeleaf and not a more
+complex SPA framework which is not part of the Spring Eco-System".
+Documented as ADR-002.
+
+== 5. Building Block View (Q3.5)
+
+=== 5.1 Whitebox: top-level
+
+[source]
+----
+PetClinicApplication (@SpringBootApplication)
+  ├── system
+  │     ├── WebConfiguration (i18n)
+  │     ├── CacheConfiguration (JCache, "vets")
+  │     ├── WelcomeController  "/"
+  │     └── CrashController    "/oups"
+  ├── owner
+  │     ├── OwnerController   "/owners/**"
+  │     ├── PetController     "/owners/{ownerId}/pets/**"
+  │     ├── VisitController   "/owners/{ownerId}/pets/{petId}/visits/**"
+  │     ├── OwnerRepository, PetTypeRepository
+  │     ├── PetValidator, PetTypeFormatter
+  │     └── Entities: Owner, Pet, PetType, Visit
+  ├── vet
+  │     ├── VetController     "/vets.html", "/vets"
+  │     ├── VetRepository  (cache "vets")
+  │     └── Entities: Vet, Specialty, Vets (XML wrapper)
+  └── model  (shared)
+        └── BaseEntity, NamedEntity, Person, package-info
+----
+
+=== 5.2 Inter-block dependencies
+
+* `owner` and `vet` both depend on `model`.
+* `owner` and `vet` do *not* depend on each other (Q3.5.2). The only
+  shared concept is the `BaseEntity`/`NamedEntity`/`Person`
+  hierarchy.
+* `system` is independent of `owner` / `vet`.
+
+There is no module-system enforcement (e.g., no Spring Modulith) --
+boundaries are conventions only (Q4.7.3).
+
+=== 5.3 Whitebox: `owner` package
+
+The most behaviour-rich package. Its controllers all use `@InitBinder`
+to disallow `id` / `*.id` form fields (Q3.8.8 -- security-by-design
+against PK tampering: `OwnerController.java:59-62`,
+`PetController.java:88-97`, `VisitController.java:50-53`).
+
+== 6. Runtime View (Q3.6)
+
+=== 6.1 Create-owner sequence (UC-02)
+
+[source]
+----
+Test-User → POST /owners/new
+   → OwnerController.processCreationForm
+      → Bean Validation (Owner @NotBlank, @Pattern)
+      → OwnerRepository.save (Spring Data proxy → EntityManager.persist)
+      → COMMIT
+      → 302 redirect to /owners/{id}, flash "New Owner Created"
+----
+
+=== 6.2 List-vets sequence (UC-08)
+
+[source]
+----
+Test-User → GET /vets.html?page=N
+   → VetController.findPaginated
+      → VetRepository.findAll(Pageable)
+         [first call] → DB SELECT, populate "vets" cache
+         [subsequent] → cache hit, no DB
+      → render vets/vetList
+----
+
+=== 6.3 Crash sequence (UC-11)
+
+[source]
+----
+Test-User → GET /oups
+   → CrashController.triggerException  → throw RuntimeException
+   → Spring Boot BasicErrorController
+   → render templates/error.html
+----
+
+== 7. Deployment View (Q3.7)
+
+=== 7.1 Default local deployment
+
+Single Spring Boot fat-jar on `localhost:8080` with embedded Tomcat
+and in-memory H2 (`application.properties:1`, README quick-start).
+
+=== 7.2 Container
+
+`docker-compose.yml` provides MySQL (`mysql:9.6`) and PostgreSQL
+(`postgres:18.3`). The Spring Boot `spring-boot-docker-compose`
+dependency (`pom.xml:101-113`) auto-wires the app to those containers
+when both are present at startup.
+
+=== 7.3 Kubernetes
+
+A `k8s/` directory ships manifests. Their exact topology is *not*
+documented; `(team answer Q3.7.3: "can't answer it")`.
+
+=== 7.4 Production deployment
+
+`(team answer Q3.7.4: "can't answer it")` -- no production topology
+exists; consistent with PRD positioning as a demo only.
+
+== 8. Crosscutting Concepts (Q3.8)
+
+=== 8.1 Validation (Q3.8.1)
+
+Hybrid:
+
+* Bean Validation annotations on entities: `@NotBlank`, `@Pattern` (e.g., `Owner.java:51-62`).
+* Custom `PetValidator implements Validator` for business rules (birth
+  date in the past, type required when new -- `PetValidator.java:30-54`).
+
+=== 8.2 Transactions (Q3.8.2)
+
+Spring Data JPA defaults; `VetRepository` reads marked
+`@Transactional(readOnly = true)` (`VetRepository.java:44-56`).
+*Open Session In View* is *disabled*
+(`spring.jpa.open-in-view=false`, `application.properties:14`), which
+forces lazy-init problems to surface immediately and motivates the
+EAGER choices in `Owner` and `Pet`.
+
+=== 8.3 Caching (Q3.8.3)
+
+JCache via Caffeine. Exactly one named cache: `"vets"`. Created and
+configured with statistics enabled in
+`CacheConfiguration.java:35-51`.
+
+`(team unanswered Q3.9.4.1)` -- the rationale for caching *only* the
+Vets read path was not provided. Inferred motivation: vets are
+read-mostly with no admin write path (no save/delete on
+`VetRepository`), so cache eviction is unnecessary today (Q5.8).
+
+=== 8.4 Internationalisation (Q3.8.4)
+
+`SessionLocaleResolver` defaults to English; `LocaleChangeInterceptor`
+reads `?lang=xx`. Bundles ship for en/de/es/pt/ru/ko/fa/tr plus
+default (`messages/`). Programmatic test guard:
+`I18nPropertiesSyncTest`.
+
+=== 8.5 Error handling (Q3.8.5)
+
+Default Spring Boot error mapping; `templates/error.html` is the
+only override. No custom `@ControllerAdvice` exists in `src/main/java/`.
+
+=== 8.6 Logging (Q3.8.6)
+
+Spring Boot defaults at INFO for `org.springframework`
+(`application.properties:27`). No SLF4J calls in feature code.
+
+=== 8.7 Persistence conventions (Q3.8.7)
+
+* IDs: `IDENTITY` strategy from `BaseEntity` (`BaseEntity.java:35-36`).
+* Naming: snake_case
+  (`PhysicalNamingStrategySnakeCaseImpl`).
+* Batch fetch size: 16 (`application.properties:13-15`).
+* DDL: hand-managed; Hibernate `ddl-auto=none`.
+
+=== 8.8 Form-binding hardening (Q3.8.8)
+
+All controllers disallow `id` / `*.id` form binding via
+`@InitBinder` to prevent primary-key tampering -- the only
+defence-in-depth measure present given no auth.
+
+=== 8.9 GraalVM native image (Q3.8.9)
+
+`PetClinicRuntimeHints` registers resources (`db/*`,
+`messages/*`, `mysql-default-conf`) and serialization
+(`BaseEntity`, `Person`, `Vet`) so a native image can build.
+
+=== 8.10 Security posture (Q3.8.10, Q3.8.11)
+
+Not implemented by design `(team answer Q3.8.11)`. No
+`spring-boot-starter-security`, no CSRF tokens in templates, no
+security headers. The actuator is *fully* exposed
+(`management.endpoints.web.exposure.include=*`,
+`application.properties:23`) -- `(team answer Q4.6.2: "Acceptable
+for the demo and for simplicity")`.
+
+== 9. Architecture Decisions (Q3.9)
+
+Detailed ADRs live in `../adrs/`. Index:
+
+* ADR-001 -- Spring Data JPA over plain JDBC / jOOQ / MyBatis (Q3.9.1)
+* ADR-002 -- Server-side Thymeleaf over an SPA (Q3.9.2)
+* ADR-003 -- EAGER fetching for Owner.pets and Pet.visits (Q3.9.3)
+* ADR-004 -- Cache only the Vets read path (Q3.9.4)
+* ADR-005 -- Hand-managed schema with `ddl-auto=none` (Q3.9.5)
+* ADR-006 -- No Spring Security (Q3.9.6 / Q3.8.10 / Q3.8.11)
+* ADR-007 -- Ship both Maven and Gradle build systems (Q3.9.7)
+
+== 10. Quality Requirements (Q3.10 → Q4)
+
+=== 10.1 Quality tree (top-down)
+
+* Demoability *(team-prioritised Q4.8.4)*
+** Every PR adds something a developer can read and learn from.
+* Readability
+** Code stays close to the Spring "happy path".
+** No premature abstraction.
+* Maintainability
+** Both Maven and Gradle builds always green.
+** Three-vendor schema files stay in sync (Q5.4 risk).
+
+=== 10.2 Quality scenarios
+
+`(team answer Q4.2.1)` -- "no quality scenarios are given. Architecture
+decisions purely rely on what the team wanted to show."
+
+The only *quantitative* scenario provided is `PRD-NF09`
+(`(team answer Q5.10)`): owner-detail page must remain acceptable
+for <= 10 pets per owner and <= 100 visits per pet.
+
+== 11. Risks and Technical Debt (Q3.11 → Q5)
+
+See PRD section 9. Summary of *accepted* risks:
+
+[cols="1,4,1", options="header"]
+|===
+| Q-ID | Risk | Status
+
+| Q5.1   | All actuator endpoints exposed unauth   | Accepted (demo)
+| Q5.2   | No authentication or audit              | Accepted (demo)
+| Q5.3   | EAGER fetching could be expensive       | Bounded by PRD-NF09
+| Q5.4   | Three-vendor schema files can drift     | Open
+| Q5.5   | `/oups` is in production code path      | Intentional (Q2.11)
+| Q5.6   | 10-digit telephone-only validation      | Intentional (demo)
+| Q5.7   | Two build systems double maintenance    | Accepted (demo) (team answer Q3.9.7.1)
+| Q5.8   | "vets" cache eviction not wired         | No write path exists today
+| Q5.9   | Production misuse                       | Accepted; "users understand it is a demo"
+|===
+
+== 12. Glossary (Q3.12)
+
+[cols="1,3", options="header"]
+|===
+| Term | Definition
+
+| Owner       | A person who owns one or more Pets (`Owner.java`).
+| Pet         | An animal belonging to one Owner; has a Type and a list of Visits (`Pet.java`).
+| PetType     | Reference data classifying a Pet (e.g., dog, cat) (`PetType.java`).
+| Visit       | A dated visit of a Pet to the clinic, with a free-text description (`Visit.java`).
+| Vet         | A veterinarian employed by the clinic; has zero or more Specialties (`Vet.java`).
+| Specialty   | Reference data classifying a Vet's expertise (`Specialty.java`).
+| Test-User   | The single synthetic actor of all use cases (team answer Q2.1.1).
+| Demoability | Custom top-priority quality goal: each feature must self-evidently demonstrate a Spring capability (team answer Q4.8.4).
+|===

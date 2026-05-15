@@ -1,0 +1,65 @@
+= Spring PetClinic -- Documentation
+:toc: left
+:toclevels: 2
+
+This directory is the output of running the *Socratic Code-Theory
+Recovery* workflow
+(https://llm-coding.github.io/Semantic-Anchors/brownfield/#phase-0-5-socratic-code-theory-recovery)
+on the Spring PetClinic codebase. Both phases are complete.
+
+== Layout
+
+[cols="1,3", options="header"]
+|===
+| Path | Contents
+
+| `socratic/QUESTION_TREE.adoc`    | Phase 1 -- full question tree (Q1..Q5, ~80 leaves) with `file:line` evidence on every [ANSWERED] leaf.
+| `socratic/OPEN_QUESTIONS.adoc`   | Phase 1.5 -- the [OPEN] leaves grouped by Ask role, with team answers and a status table.
+| `socratic/README.adoc`           | Phase-1 notes (bounded-context scoping, rendering).
+| `prd/prd.adoc`                   | Phase 2 -- Product Requirements Document synthesised from the Q1 branch.
+| `specs/use-cases.adoc`           | Phase 2 -- Cockburn use cases UC-01..UC-12 from the Q2 branch.
+| `specs/data-model.adoc`          | Phase 2 -- entity and relational data model.
+| `specs/acceptance-criteria.adoc` | Phase 2 -- Gherkin acceptance criteria per use case.
+| `specs/test-traceability.adoc`   | Phase 2 -- baseline-test traceability matrix.
+| `arc42/arc42.adoc`               | Phase 2 -- arc42 architecture documentation, all 12 chapters.
+| `adrs/`                          | Phase 2 -- seven Nygard ADRs distilled from Q3.9 (ADR-001 carries a Pugh matrix).
+|===
+
+== Render with docToolchain
+
+docToolchain is installed at the repo root (`./dtcw`).
+
+[source,bash]
+----
+./dtcw generateHTML    # builds HTML into build/docs
+./dtcw generatePDF     # builds PDF into build/docs
+----
+
+The set of rendered files is declared in `docToolchainConfig.groovy`.
+
+== Status
+
+[cols="1,3,1", options="header"]
+|===
+| Step | Description | Status
+
+| Phase 1            | Build question tree, classify leaves [ANSWERED]/[OPEN] | done
+| Phase 1.5          | Team answers to OPEN_QUESTIONS.adoc                    | done
+| Phase 2 -- PRD     | Synthesise PRD from Q1 branch                          | done
+| Phase 2 -- Specs   | Use cases, data model, Gherkin, test traceability      | done
+| Phase 2 -- arc42   | All 12 chapters with Q-ID citations                    | done
+| Phase 2 -- ADRs    | Seven ADRs in Nygard format                            | done
+| Baseline tests     | Existing tests already cover UC-01..UC-12; documented in `specs/test-traceability.adoc` | mapped, no duplication
+|===
+
+== Q-ID / Trace conventions
+
+* `QN.M` -- node in the Socratic question tree.
+* `UC-XX` -- Cockburn use case.
+* `PRD-Fxx` -- functional requirement; `PRD-NFxx` -- non-functional
+  requirement.
+* `ADR-NNN` -- architecture decision record.
+* `(team answer)` -- statement provided by the team in
+  `socratic/OPEN_QUESTIONS.adoc` (not derivable from code alone).
+* `(team unanswered)` -- the team could not answer; the resulting
+  claim is grounded in code evidence only.

@@ -1,0 +1,39 @@
+= ADR-005 -- Hand-managed schema with ddl-auto=none
+:icons: font
+
+* *Q-ID:* Q3.9.5
+* *Status:* Observed / Accepted
+
+== Context
+
+JPA / Hibernate can autogenerate DDL from the entity model
+(`ddl-auto=create`, `update`, `validate`). The demo must work
+identically across three database dialects (H2, MySQL, PostgreSQL),
+and the schema needs to remain readable enough for a developer to
+inspect.
+
+== Decision
+
+* Set `spring.jpa.hibernate.ddl-auto=none` (`application.properties:9`).
+* Hand-author three separate dialect-specific schemas:
+  `db/h2/schema.sql`, `db/mysql/schema.sql`, `db/postgres/schema.sql`.
+* Hand-author seed data: `db/<vendor>/data.sql`.
+* Select dialect via Spring profile and the `database` property.
+
+== Consequences
+
+Positive:
+
+* Each dialect's schema is *explicit* and reviewable.
+* Vendor-specific features (e.g., H2's `VARCHAR_IGNORECASE` on
+  `owners.telephone`) are visible in the SQL itself.
+* The demo can start with seed data so use cases work immediately.
+
+Negative / accepted:
+
+* *Q5.4 risk:* a column change requires editing three files; there
+  is no automated guard against drift between dialects and the JPA
+  model -- Hibernate `ddl-auto=none` means it will not warn on
+  mismatch.
+* Adding a new entity or column is a four-step task (JPA, h2, mysql,
+  postgres). Acceptable for a small demo.

@@ -1,0 +1,40 @@
+= ADR-003 -- EAGER fetching for Owner.pets and Pet.visits
+:icons: font
+
+* *Q-ID:* Q3.9.3
+* *Status:* Observed / Accepted
+
+== Context
+
+Owner-detail views (UC-04) render an owner together with all of the
+owner's pets and each pet's visits. With `spring.jpa.open-in-view=false`
+(`application.properties:14`), lazy collections cannot be initialised
+from inside a Thymeleaf template -- the persistence context is closed
+by then. The team needs the templates to "just work" for the demo.
+
+== Decision
+
+Use `@OneToMany(cascade = CascadeType.ALL, fetch = FetchType.EAGER)`
+for both:
+
+* `Owner.pets` (`Owner.java:64`)
+* `Pet.visits` (`Pet.java:55-58`)
+
+Mitigate the N+1 risk by setting Hibernate's
+`spring.jpa.properties.hibernate.default_batch_fetch_size = 16`
+(`application.properties:13`).
+
+== Consequences
+
+Positive:
+
+* Templates never throw `LazyInitializationException`.
+* The demo stays a single-controller-method flow per page.
+
+Negative / accepted:
+
+* Listing many owners materialises the entire owner-graph eagerly.
+  Bounded by the design assumption (PRD-NF09): <= 10 pets per owner,
+  <= 100 visits per pet `(team answer Q5.10)`.
+* `default_batch_fetch_size = 16` mitigates but does not eliminate
+  the N+1 problem for very large page sizes.

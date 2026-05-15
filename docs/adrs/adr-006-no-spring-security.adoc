@@ -1,0 +1,60 @@
+= ADR-006 -- No Spring Security
+:icons: font
+
+* *Q-IDs:* Q3.9.6, Q3.8.10, Q3.8.11
+* *Status:* Observed / Accepted
+
+== Context
+
+A real veterinary clinic application would need authentication,
+authorisation, CSRF protection, security headers, and an audit trail.
+PetClinic ships with *none* of these:
+
+* No `spring-boot-starter-security` in `pom.xml`.
+* No CSRF tokens in any Thymeleaf template.
+* No auth filters / security configuration class.
+* No `User` / `Role` entities.
+* `management.endpoints.web.exposure.include=*` (`application.properties:23`)
+  exposes every actuator endpoint unauthenticated.
+
+== Decision
+
+Do *not* add Spring Security. Leave every URL openly reachable.
+
+== Rationale
+
+`(team answer Q3.8.11)` -- "it is a demo for the Spring Web-Framework,
+not the Spring-Security Framework".
+
+`(team answer Q4.6.2)` -- exposing all actuator endpoints unauthenticated
+is "Acceptable for the demo and for simplicity".
+
+`(team answer Q5.9)` -- "yes, it is not for production. production
+deployment would be a real risk. But since users understand that is
+really a demo, nobody would think about deploying it to production,
+so no banner needed".
+
+== Consequences
+
+Positive:
+
+* Each demo feature reads as a *pure* Spring MVC / JPA example.
+* No security wiring obscures the intended teaching point.
+
+Negative / accepted:
+
+* The application is *not safe* to deploy on the open internet.
+* All actuator endpoints (`env`, `heapdump`, `threaddump`, `beans`,
+  ...) leak operational details to any caller.
+* No primary-key tampering protection beyond the per-controller
+  `@InitBinder` disallow-id pattern (Q3.8.8).
+
+== Compensating control
+
+Every form-handling controller calls
+`dataBinder.setDisallowedFields("id", "*.id")` in an `@InitBinder`
+method to prevent ID injection through form submissions:
+
+* `OwnerController.java:59-62`
+* `PetController.java:88-97`
+* `VisitController.java:50-53`

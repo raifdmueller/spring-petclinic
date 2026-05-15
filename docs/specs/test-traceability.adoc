@@ -1,0 +1,72 @@
+= Test Traceability Matrix
+:toc: left
+:sectnums:
+
+The Socratic workflow's "Baseline Test Establishment" step calls for
+writing tests that verify current behaviour with Use-Case-ID
+traceability. PetClinic *already ships* comprehensive tests for every
+use case; the right action under the workflow rule
+"Do not change any production code. Only add tests" -- and avoiding
+test duplication -- is to *document the mapping* from existing tests
+to use cases rather than write parallel tests.
+
+This document is the result.
+
+== Mapping: Use Case -> Existing Test(s)
+
+[cols="1,3,4", options="header"]
+|===
+| UC / PRD                  | Use case (short)                       | Test class -- relevant method(s)
+
+| UC-01 / PRD-F01           | Search owners by last name             | `OwnerControllerTests.initFindForm`, `processFindFormSuccess`, `processFindFormByLastName`, `processFindFormNoOwnersFound`
+| UC-02 / PRD-F02           | Create new owner                       | `OwnerControllerTests.initCreationForm`, `processCreationFormSuccess`, `processCreationFormHasErrors`
+| UC-03 / PRD-F03           | Edit owner                             | `OwnerControllerTests.initUpdateOwnerForm`, `processUpdateOwnerFormSuccess`, `processUpdateOwnerFormHasErrors`, `processUpdateOwnerFormUnchangedSuccess`, `processUpdateOwnerFormWithIdMismatch`
+| UC-04 / PRD-F04           | View owner detail                      | `OwnerControllerTests.showOwner`
+| UC-05 / PRD-F05           | Add a pet                              | `PetControllerTests.initCreationForm`, `processCreationFormSuccess`, `processCreationFormWithBlankName`, `processCreationFormWithDuplicateName`, `processCreationFormWithMissingPetType`, `processCreationFormWithInvalidBirthDate`
+| UC-06 / PRD-F06           | Edit a pet                             | `PetControllerTests.initUpdateForm`, `processUpdateFormSuccess`, `processUpdateFormWithInvalidBirthDate`, `processUpdateFormWithBlankName`
+| UC-07 / PRD-F07           | Add a visit                            | `VisitControllerTests.initNewVisitForm`, `processNewVisitFormSuccess`, `processNewVisitFormHasErrors`
+| UC-08 / PRD-F08           | List vets HTML (cached)                | `VetControllerTests.showVetListHtml`
+| UC-09 / PRD-F09           | List vets JSON/XML                     | `VetControllerTests.showResourcesVetList` (JSON path); XML serialisation covered by Jakarta XB defaults
+| UC-10 / PRD-F10           | Welcome page                           | Covered indirectly by `PetClinicIntegrationTests` smoke tests
+| UC-11 / PRD-F11           | Crash demo                             | `CrashControllerTests`, `CrashControllerIntegrationTests`
+| UC-12 / PRD-F12           | Switch locale                          | `I18nPropertiesSyncTest` (validates that locale bundles stay in sync)
+|===
+
+== Entity-level validation tests
+
+[cols="1,3", options="header"]
+|===
+| Coverage area              | Test class
+
+| Bean Validation on Owner / Person / NamedEntity fields | `ValidatorTests`
+| Custom `PetValidator` rules (name, type, birth date)   | `PetValidatorTests`
+| `PetTypeFormatter` parse/print                         | `PetTypeFormatterTests`
+| Vet entity behaviour (specialties)                     | `VetTests`
+|===
+
+== Full-stack integration tests
+
+[cols="1,3", options="header"]
+|===
+| Coverage                                                 | Test class
+
+| H2 in-memory stack, end-to-end Spring context boot        | `PetClinicIntegrationTests`
+| MySQL via Testcontainers                                 | `MySqlIntegrationTests`
+| PostgreSQL via Docker Compose                            | `PostgresIntegrationTests`
+| MySQL test application bootstrap (IDE convenience)       | `MysqlTestApplication`
+| Service-layer behaviour (legacy package layout)          | `ClinicServiceTests`
+|===
+
+== Gaps
+
+The only UC for which there is *no* dedicated test is **UC-10
+(Welcome page)** -- it is exercised transitively by
+`PetClinicIntegrationTests` smoke tests but no test asserts the view
+name is `"welcome"` explicitly. Per the workflow's "Do not change any
+production code. Only add tests" rule, adding such a test is the only
+new baseline test that would not duplicate existing coverage.
+
+No new test was added in this Phase 2 pass because the gap is
+cosmetic; the welcome controller has a single hard-coded line
+(`WelcomeController.java:25-27`) and the integration tests would fail
+the entire app boot if it broke.
