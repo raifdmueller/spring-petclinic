@@ -1,0 +1,151 @@
+= Specification -- Data Model
+:toc: left
+:toclevels: 2
+:sectnums:
+
+Phase 2 synthesis of `Q3.12` (Glossary) and the entity-level evidence
+inside `Q2.*`. Citations point to JPA entities and the shipped H2
+schema.
+
+== Entity Inheritance Hierarchy
+
+[source]
+----
+BaseEntity (id: Integer, generated IDENTITY)
+  |
+  +-- NamedEntity (name: String @NotBlank)
+  |     |
+  |     +-- Pet
+  |     +-- PetType
+  |     +-- Specialty
+  |
+  +-- Person (firstName, lastName -- both @NotBlank)
+  |     |
+  |     +-- Owner
+  |     +-- Vet
+  |
+  +-- Visit
+----
+
+Evidence: `model/BaseEntity.java:32-46`,
+`model/NamedEntity.java:30-39`, `model/Person.java:27-44`.
+
+== Entities
+
+=== Owner (Q2.2 / `owner/Owner.java`)
+
+[cols="1,1,2,3", options="header"]
+|===
+| Field      | Type   | Validation                                  | DB column
+
+| id         | Integer | (inherited; IDENTITY)                       | owners.id
+| firstName  | String  | `@NotBlank` (`Person.java:31`)              | owners.first_name
+| lastName   | String  | `@NotBlank` (`Person.java:35`)              | owners.last_name
+| address    | String  | `@NotBlank` (`Owner.java:52`)               | owners.address
+| city       | String  | `@NotBlank` (`Owner.java:56`)               | owners.city
+| telephone  | String  | `@NotBlank`, `@Pattern("\\d{10}")` (`Owner.java:60-61`) | owners.telephone (`VARCHAR_IGNORECASE` in H2)
+| pets       | List<Pet> | `@OneToMany(cascade=ALL, fetch=EAGER)` ordered by name | (FK pets.owner_id)
+|===
+
+=== Pet (Q2.5 / `owner/Pet.java`)
+
+[cols="1,1,2,3", options="header"]
+|===
+| Field      | Type        | Validation / Annotation                       | DB column
+
+| id         | Integer     | (inherited)                                  | pets.id
+| name       | String      | `@NotBlank` (via NamedEntity)                | pets.name
+| birthDate  | LocalDate   | `@DateTimeFormat("yyyy-MM-dd")`; must be non-null and in the past (`PetValidator.java:30-54`, `PetController.java:113-115`) | pets.birth_date
+| type       | PetType     | `@ManyToOne` (`Pet.java:52-53`)              | pets.type_id (FK)
+| visits     | Collection<Visit> | `@OneToMany(cascade=ALL, fetch=EAGER)` ordered by date asc | (FK visits.pet_id)
+| owner      | Owner       | inverse side of Owner.pets                   | pets.owner_id (FK)
+|===
+
+=== PetType (`owner/PetType.java`)
+
+Reference data (`@Entity`, `@Table("types")`); inherits `name` from
+`NamedEntity`.
+
+=== Visit (Q2.7 / `owner/Visit.java`)
+
+[cols="1,1,2,3", options="header"]
+|===
+| Field       | Type      | Validation / Annotation                       | DB column
+
+| id          | Integer   | (inherited)                                   | visits.id
+| date        | LocalDate | default `LocalDate.now()` (`Visit.java:48-50`); `@DateTimeFormat("yyyy-MM-dd")` | visits.visit_date
+| description | String    | `@NotBlank` (`Visit.java:42`)                 | visits.description
+| pet         | Pet       | implicit via FK                               | visits.pet_id (FK)
+|===
+
+=== Vet (Q2.8 / `vet/Vet.java`)
+
+[cols="1,1,2,3", options="header"]
+|===
+| Field        | Type             | Annotation                                          | DB column
+
+| id           | Integer          | (inherited)                                         | vets.id
+| firstName    | String           | `@NotBlank` (inherited)                             | vets.first_name
+| lastName     | String           | `@NotBlank` (inherited)                             | vets.last_name
+| specialties  | Set<Specialty>   | `@ManyToMany(fetch=EAGER)`, `@JoinTable("vet_specialties")` (`Vet.java:47-49`) | vet_specialties.{vet_id,specialty_id}
+|===
+
+`Vet.getSpecialties()` returns a sorted `List<Specialty>` for stable
+rendering and is annotated `@XmlElement` for the UC-09 JSON/XML
+endpoint.
+
+=== Specialty (`vet/Specialty.java`)
+
+Reference data (`@Entity`, `@Table("specialties")`); inherits `name`
+from `NamedEntity`.
+
+=== Vets (`vet/Vets.java`)
+
+Serialisation wrapper -- *not* a JPA entity. Annotated `@XmlRootElement`
+to be the root of the XML response in UC-09 (`Vets.java:30-41`).
+
+== Relational Schema (H2 reference)
+
+Reproduced and abbreviated from `src/main/resources/db/h2/schema.sql:1-65`.
+
+[source,sql]
+----
+vets        (id, first_name, last_name);          INDEX(last_name)
+specialties (id, name);                            INDEX(name)
+vet_specialties (vet_id, specialty_id);            FK -> vets, specialties
+
+types       (id, name);                            INDEX(name)
+owners      (id, first_name, last_name, address, city,
+             telephone VARCHAR_IGNORECASE);         INDEX(last_name)
+pets        (id, name, birth_date, type_id, owner_id);
+             INDEX(name); FK type_id -> types; FK owner_id -> owners
+visits      (id, pet_id, visit_date, description); INDEX(pet_id); FK pet_id -> pets
+----
+
+== Cardinality Constraints (PRD-NF09 budget)
+
+`(team answer Q5.10)`
+
+* *Owner -> Pet*: 0..10 (design assumption)
+* *Pet -> Visit*: 0..100 (design assumption)
+* *Vet -> Specialty*: 0..* (no declared bound; demo data sets one or two)
+
+== ID generation and naming
+
+* Strategy: `GenerationType.IDENTITY` for all entities (`BaseEntity.java:35-36`).
+* Physical naming: snake_case via
+  `PhysicalNamingStrategySnakeCaseImpl`
+  (`application.properties:11`).
+* DDL: hand-managed; Hibernate `ddl-auto=none` (Q3.9.5).
+
+== Cross-vendor schema files
+
+Three independent schema dialects ship in `src/main/resources/db/`:
+
+* `db/h2/{schema,data}.sql`
+* `db/mysql/{schema,data}.sql`
+* `db/postgres/{schema,data}.sql`
+
+Active dialect is selected by the `database` property
+(`application.properties:1`, `application-mysql.properties:1`,
+`application-postgres.properties:1`).

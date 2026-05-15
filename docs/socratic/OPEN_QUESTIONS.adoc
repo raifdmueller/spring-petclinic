@@ -208,27 +208,27 @@ Answer: not known to me
 |===
 | Q-ID | Question (short) | Role | Answer status
 
-| Q1.3        | Intended end users                               | PO          | _pending_
-| Q1.5        | Why this software exists                         | PO          | _pending_
-| Q2.1.1      | Primary actor: search owner                      | PO          | _pending_
-| Q2.2.1      | Primary actor: add owner                         | PO          | _pending_
-| Q2.9.1      | Why /vets and /vets.html                         | PO          | _pending_
-| Q3.1.1      | Business goal of the application                 | PO          | _pending_
-| Q4.4.2      | Accessibility target                             | PO          | _pending_
-| Q5.9        | Demo-vs-production risk policy                   | PO          | _pending_
-| Q3.8.11     | Why no Spring Security                           | Architect   | _pending_
-| Q3.9.1.1    | Why Spring Data JPA                              | Architect   | _pending_
-| Q3.9.2.1    | Why Thymeleaf SSR                                | Architect   | _pending_
-| Q3.9.4.1    | Why cache vets only                              | Architect   | _pending_
-| Q3.9.7.1    | Why both Maven and Gradle                        | Architect   | _pending_
-| Q4.6.2      | Why expose all actuator endpoints                | Architect   | _pending_
-| Q4.8.4      | Quality goals ranking                            | Architect   | _pending_
-| Q3.2.6      | Performance SLA                                  | Operations  | _pending_
-| Q3.7.3      | K8s topology details                             | Operations  | _pending_
-| Q3.7.4      | Production deployment topology                   | Operations  | _pending_
-| Q4.2.1      | Latency/throughput targets                       | Operations  | _pending_
-| Q4.5.2      | Recovery/availability targets                    | Operations  | _pending_
-| Q5.10       | Performance budget for owner-detail              | Operations  | _pending_
-| Q4.1.1      | Functional gaps vs. real clinic                  | Domain      | _pending_
-| Q4.7.2      | Static analysis policy                           | Developer   | _pending_
+| Q1.3        | Intended end users                               | PO          | answered
+| Q1.5        | Why this software exists                         | PO          | answered
+| Q2.1.1      | Primary actor: search owner                      | PO          | answered
+| Q2.2.1      | Primary actor: add owner                         | PO          | answered
+| Q2.9.1      | Why /vets and /vets.html                         | PO          | answered
+| Q3.1.1      | Business goal of the application                 | PO          | answered
+| Q4.4.2      | Accessibility target                             | PO          | answered
+| Q5.9        | Demo-vs-production risk policy                   | PO          | answered
+| Q3.8.11     | Why no Spring Security                           | Architect   | answered
+| Q3.9.1.1    | Why Spring Data JPA                              | Architect   | answered
+| Q3.9.2.1    | Why Thymeleaf SSR                                | Architect   | answered
+| Q3.9.4.1    | Why cache vets only                              | Architect   | unanswered (team)
+| Q3.9.7.1    | Why both Maven and Gradle                        | Architect   | answered
+| Q4.6.2      | Why expose all actuator endpoints                | Architect   | answered
+| Q4.8.4      | Quality goals ranking                            | Architect   | answered
+| Q3.2.6      | Performance SLA                                  | Operations  | answered (none)
+| Q3.7.3      | K8s topology details                             | Operations  | unanswered (team)
+| Q3.7.4      | Production deployment topology                   | Operations  | unanswered (team)
+| Q4.2.1      | Latency/throughput targets                       | Operations  | answered (none)
+| Q4.5.2      | Recovery/availability targets                    | Operations  | unanswered (team)
+| Q5.10       | Performance budget for owner-detail              | Operations  | answered
+| Q4.1.1      | Functional gaps vs. real clinic                  | Domain      | answered (out of scope)
+| Q4.7.2      | Static analysis policy                           | Developer   | unanswered (team)
 |===

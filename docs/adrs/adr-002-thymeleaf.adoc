@@ -1,0 +1,49 @@
+= ADR-002 -- Server-side Thymeleaf over an SPA
+:icons: font
+
+* *Q-ID:* Q3.9.2
+* *Status:* Observed / Accepted
+
+== Context
+
+The application needs a user interface. Candidates:
+
+* Server-side: Thymeleaf, JSP, Mustache, FreeMarker
+* Client-side: a JavaScript SPA (React/Angular/Vue) consuming a REST
+  API
+* Hybrid: HTMX over Thymeleaf
+
+The project's purpose is to demonstrate Spring (Q1.5 team answer).
+
+== Decision
+
+Use *server-side Thymeleaf* templating exclusively. All HTML is
+rendered server-side; the only JSON/XML endpoint is the tutorial
+endpoint `/vets` (UC-09).
+
+Evidence:
+
+* `spring-boot-starter-thymeleaf` in `pom.xml`.
+* 12 templates under `src/main/resources/templates/`.
+* Base layout `fragments/layout.html`; reusable input field fragments
+  (`fragments/inputField.html`, `fragments/selectField.html`).
+
+`(team answer Q3.9.2.1)` -- "it was a decision to demo Thymeleaf and
+not a more complex SPA framework which is not part of the Spring
+Eco-System".
+
+== Consequences
+
+Positive:
+
+* Zero front-end build pipeline; the entire app is a single JVM
+  artefact.
+* Server-rendered HTML escapes by default (Thymeleaf `th:text`); XSS
+  is mitigated without extra effort (Q4.6.3).
+* i18n works trivially with `messages_xx.properties` (Q3.8.4).
+
+Negative / accepted:
+
+* No client-side interactivity beyond Bootstrap defaults.
+* Accessibility falls back to whatever Bootstrap provides; no WCAG
+  commitment (PRD-NF07, team answer Q4.4.2).

@@ -1,0 +1,218 @@
+= Specification -- Gherkin Acceptance Criteria
+:toc: left
+:toclevels: 2
+:sectnums:
+
+Each `Scenario` traces to a use case (UC-xx / Q2.x) and is derived
+from the current code behaviour as evidenced in Phase 1.
+
+== Feature: Find owners (UC-01 / Q2.1 / PRD-F01)
+
+[source,gherkin]
+----
+Scenario: Empty search returns paginated owner list
+  Given owners "Davis" and "Franklin" exist
+  When the Test-User submits the find form with an empty last name
+  Then the response renders "owners/ownersList"
+  And the page size is 5 owners
+
+Scenario: Exact unique match redirects to detail page
+  Given a single owner with last name "Schultz" exists
+  When the Test-User submits the find form with last name "Schultz"
+  Then the response is a 302 redirect to "/owners/{id}"
+
+Scenario: No match shows a field error
+  Given no owner has last name starting with "Zzzzzz"
+  When the Test-User submits the find form with last name "Zzzzzz"
+  Then the response renders "owners/findOwners"
+  And the field error code on "lastName" is "notFound"
+
+Scenario: Multiple matches are paginated
+  Given 11 owners share last name "Davis"
+  When the Test-User submits the find form with last name "Davis"
+  Then the first page lists 5 owners
+  And the model contains "totalPages" >= 3
+----
+
+== Feature: Create an owner (UC-02 / Q2.2 / PRD-F02)
+
+[source,gherkin]
+----
+Scenario: Happy path
+  Given the Test-User is on "/owners/new"
+  When they submit firstName="Jane", lastName="Doe",
+       address="123 Main", city="Smallville", telephone="5551234567"
+  Then a new row exists in "owners"
+  And the response redirects to "/owners/{id}"
+  And the flash message is "New Owner Created"
+
+Scenario Outline: Validation rejects missing or invalid fields
+  When the Test-User submits a new owner with <field> = "<value>"
+  Then the form is re-rendered
+  And the field error code on "<field>" is "<error>"
+  Examples:
+    | field      | value      | error    |
+    | firstName  |            | NotBlank |
+    | lastName   |            | NotBlank |
+    | address    |            | NotBlank |
+    | city       |            | NotBlank |
+    | telephone  |            | NotBlank |
+    | telephone  | 12345      | Pattern  |
+    | telephone  | abcdefghij | Pattern  |
+----
+
+== Feature: Edit an owner (UC-03 / Q2.3 / PRD-F03)
+
+[source,gherkin]
+----
+Scenario: Happy path
+  Given an owner with id 1 exists
+  When the Test-User submits an edit at "/owners/1/edit" with valid values
+  Then the owner row is updated
+  And the flash message is "Owner Values Updated"
+  And the response redirects to "/owners/1"
+
+Scenario: URL id and form id mismatch
+  When the Test-User POSTs to "/owners/1/edit" with a form bound to id 99
+  Then a global form error is reported
+  And the form is re-rendered
+----
+
+== Feature: View owner detail (UC-04 / Q2.4 / PRD-F04)
+
+[source,gherkin]
+----
+Scenario: Owner with pets and visits
+  Given an owner has 2 pets, each with 1 visit
+  When the Test-User opens "/owners/{id}"
+  Then the response renders "owners/ownerDetails"
+  And the model attribute "owner" contains both pets
+  And each pet's visits collection is loaded
+----
+
+== Feature: Add a pet (UC-05 / Q2.5 / PRD-F05)
+
+[source,gherkin]
+----
+Scenario: Happy path
+  Given an owner exists
+  And pet type "dog" exists
+  When the Test-User submits name="Buddy", birthDate="2020-01-01", type="dog"
+  Then a new pet row exists linked to the owner
+  And the response redirects to "/owners/{ownerId}"
+
+Scenario: Duplicate name on same owner
+  Given an owner already owns a pet named "Leo"
+  When the Test-User submits a new pet name="Leo"
+  Then the field error code on "name" is "duplicate"
+
+Scenario: Future birth date
+  When the Test-User submits a new pet with birthDate in the future
+  Then the field error code on "birthDate" is "typeMismatch.birthDate"
+
+Scenario: Missing type on new pet
+  When the Test-User submits a new pet with no type
+  Then the field error on "type" is "required"
+----
+
+== Feature: Edit a pet (UC-06 / Q2.6 / PRD-F06)
+
+[source,gherkin]
+----
+Scenario: Rename pet to a name owned by another pet of the same owner
+  Given an owner owns pets "Leo" and "Max"
+  When the Test-User edits "Leo" and submits name="Max"
+  Then the field error code on "name" is "duplicate"
+
+Scenario: Editing keeps the same name
+  Given an owner owns a pet "Leo"
+  When the Test-User edits "Leo" and resubmits name="Leo" with a new birth date
+  Then the duplicate check passes
+  And the pet's birth date is updated
+----
+
+== Feature: Add a visit (UC-07 / Q2.7 / PRD-F07)
+
+[source,gherkin]
+----
+Scenario: Happy path with default date
+  Given an owner owns a pet
+  When the Test-User submits a visit with description="annual checkup"
+  Then a new visit row is linked to the pet
+  And the visit date defaults to today
+  And the response redirects to "/owners/{ownerId}"
+
+Scenario: Blank description
+  When the Test-User submits a visit with description=""
+  Then the field error code on "description" is "NotBlank"
+----
+
+== Feature: List vets HTML (UC-08 / Q2.8 / PRD-F08)
+
+[source,gherkin]
+----
+Scenario: First page renders
+  When the Test-User opens "/vets.html"
+  Then the response renders "vets/vetList"
+  And the model attribute "listVets" has at most 5 vets
+
+Scenario: Second call hits the cache
+  Given the "vets" cache is empty
+  When the Test-User opens "/vets.html" twice
+  Then the second call serves results from the "vets" cache
+----
+
+== Feature: List vets JSON/XML (UC-09 / Q2.9 / PRD-F09)
+
+[source,gherkin]
+----
+Scenario: JSON response
+  When the Test-User opens "/vets" with Accept "application/json"
+  Then the response content type is "application/json"
+  And the JSON body contains a "vetList" array
+
+Scenario: XML response
+  When the Test-User opens "/vets" with Accept "application/xml"
+  Then the response content type is "application/xml"
+  And the XML root element is "vets"
+----
+
+== Feature: Welcome page (UC-10 / Q2.10 / PRD-F10)
+
+[source,gherkin]
+----
+Scenario: Root returns the welcome view
+  When the Test-User opens "/"
+  Then the response status is 200
+  And the view name is "welcome"
+----
+
+== Feature: Crash demo (UC-11 / Q2.11 / PRD-F11)
+
+[source,gherkin]
+----
+Scenario: "/oups" renders the error template
+  When the Test-User opens "/oups"
+  Then a RuntimeException is thrown
+  And the rendered view is "error"
+----
+
+== Feature: Switch locale (UC-12 / Q2.12 / PRD-F12)
+
+[source,gherkin]
+----
+Scenario Outline: Supported language
+  When the Test-User opens any page with "?lang=<code>"
+  Then the session locale becomes "<code>"
+  And subsequent renders use "messages_<code>.properties"
+  Examples:
+    | code |
+    | en   |
+    | de   |
+    | es   |
+    | pt   |
+    | ru   |
+    | ko   |
+    | fa   |
+    | tr   |
+----

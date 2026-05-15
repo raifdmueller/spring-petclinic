@@ -1,0 +1,25 @@
+= Architecture Decision Records
+:toc: left
+
+ADRs synthesised from the *Q3.9* branch of
+`../socratic/QUESTION_TREE.adoc`. Format: Michael Nygard's
+Context / Decision / Status / Consequences. A Pugh matrix is included
+for ADR-001 (the most-contested choice).
+
+Statements taken from team responses to `OPEN_QUESTIONS.adoc` are
+marked `(team answer)`. ADRs grounded only by code evidence have
+*Status: Observed* -- they describe the existing decision rather than
+proposing a new one.
+
+[cols="1,3,1", options="header"]
+|===
+| ID      | Title                                                 | Status
+
+| ADR-001 | Spring Data JPA over plain JDBC / jOOQ / MyBatis      | Observed / Accepted
+| ADR-002 | Server-side Thymeleaf over an SPA                     | Observed / Accepted
+| ADR-003 | EAGER fetching for Owner.pets and Pet.visits          | Observed / Accepted
+| ADR-004 | Cache only the Vets read path                         | Observed
+| ADR-005 | Hand-managed schema with `ddl-auto=none`              | Observed / Accepted
+| ADR-006 | No Spring Security                                    | Observed / Accepted
+| ADR-007 | Ship both Maven and Gradle build systems              | Observed / Accepted
+|===

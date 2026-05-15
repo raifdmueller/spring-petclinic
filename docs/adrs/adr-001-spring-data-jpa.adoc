@@ -1,0 +1,78 @@
+= ADR-001 -- Spring Data JPA over plain JDBC / jOOQ / MyBatis
+:icons: font
+
+* *Q-ID:* Q3.9.1
+* *Status:* Observed / Accepted
+* *Date:* (project history; pre-existing)
+
+== Context
+
+The application needs a persistence layer for six entities (Owner,
+Pet, PetType, Visit, Vet, Specialty) across three relational dialects
+(H2, MySQL, PostgreSQL). The project's purpose is to *demonstrate
+Spring* (Q1.5 team answer); the persistence layer therefore needs to
+showcase a recognisable Spring technique.
+
+Candidate technologies considered:
+
+* Plain JDBC + `JdbcTemplate`
+* Spring Data JDBC (constructor-based, no Hibernate)
+* Spring Data JPA (with Hibernate)
+* jOOQ
+* MyBatis
+
+== Decision
+
+Use *Spring Data JPA* with Hibernate as the JPA provider.
+
+Evidence:
+
+* `pom.xml` includes `spring-boot-starter-data-jpa`.
+* `OwnerRepository extends JpaRepository<Owner, Integer>`
+  (`OwnerRepository.java:42`).
+* `PetTypeRepository extends JpaRepository<PetType, Integer>`.
+* `VetRepository extends Repository<Vet, Integer>` with cached
+  `findAll` (`VetRepository.java:44-56`).
+
+`(team answer Q3.9.1.1)` -- "the rationale was that these are the
+components to be demoed".
+
+== Pugh Matrix
+
+Reference baseline: *Spring Data JPA* (=0). Positive = better,
+negative = worse for the demo purpose.
+
+[cols="3,1,1,1,1,1", options="header"]
+|===
+| Criterion (weighted)       | JDBC | Spring Data JDBC | *JPA (ref)* | jOOQ | MyBatis
+
+| "Looks like canonical Spring" (x3)  | -2 |  0 |  0 | -1 | -1
+| Demo brevity per entity (x2)        | -2 |  0 |  0 | -1 | -1
+| Relations / cascading (x2)          | -2 | -1 |  0 |  0 | -1
+| Cross-vendor portability (x2)       |  0 |  0 |  0 | +1 |  0
+| Newcomer onboarding (x2)            | -1 |  0 |  0 | -1 | -1
+| Performance ceiling (x1)            | +1 | +1 |  0 | +1 | +1
+| Total (weighted)                    | *-13* | *-1* | *0* | *-3* | *-7*
+|===
+
+JPA wins on the criteria that matter for the demo (canonical Spring,
+brevity, relations). jOOQ wins on performance and portability but
+loses on "looks like Spring".
+
+== Consequences
+
+Positive:
+
+* Idiomatic, minimum-boilerplate persistence (`JpaRepository` is the
+  textbook Spring example).
+* Bean Validation, lazy/eager loading, cascading, and L2 cache become
+  available without extra wiring.
+
+Negative / accepted:
+
+* Hibernate behavioural complexity (lazy init, N+1) leaks into design
+  decisions (cf. ADR-003 / Q3.9.3).
+* `spring.jpa.open-in-view=false` is required to avoid latent
+  template-side queries, which is a foot-gun trap newcomers hit.
+* All persistence-layer behaviour is mediated by Hibernate; there is
+  no escape hatch to raw SQL within the demo.

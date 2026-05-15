@@ -1,0 +1,36 @@
+= ADR-007 -- Ship both Maven and Gradle build systems
+:icons: font
+
+* *Q-ID:* Q3.9.7
+* *Status:* Observed / Accepted
+
+== Context
+
+Spring Boot supports both Maven and Gradle as first-class build
+systems. The community is divided on which is "the" Spring build tool.
+
+== Decision
+
+Maintain *both* builds in parallel:
+
+* Maven: `pom.xml`, `mvnw`, `mvnw.cmd`, `.mvn/`
+* Gradle: `build.gradle`, `settings.gradle`, `gradlew`, `gradlew.bat`,
+  `gradle/`
+
+`(team answer Q3.9.7.1)` -- "it is to demo both approaches".
+
+== Consequences
+
+Positive:
+
+* Audience members familiar with either tool can `./mvnw spring-boot:run`
+  or `./gradlew bootRun` immediately.
+* The repo doubles as a side-by-side reference for converting between
+  the two build files.
+
+Negative / accepted (Q5.7):
+
+* Every dependency change is a *two-file* change.
+* Plugin configuration (checkstyle, JaCoCo, Spring Boot, CycloneDX,
+  GraalVM) must be replicated.
+* CI must run both tool paths to catch drift.

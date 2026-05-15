@@ -1,0 +1,204 @@
+= Product Requirements Document -- Spring PetClinic
+:toc: left
+:toclevels: 3
+:sectnums:
+:source-highlighter: rouge
+
+Phase 2 synthesis of the *Q1* branch of `socratic/QUESTION_TREE.adoc`.
+Every claim references a Q-ID. Statements taken from team responses to
+`OPEN_QUESTIONS.adoc` are marked `(team answer)`.
+
+== 1. Product Identity (Q1.1)
+
+*Product:* Spring PetClinic -- a Spring Boot reference / sample
+application that simulates a small veterinary-clinic CRUD system.
+
+*Canonical positioning:* the project is a *code demonstration*, not a
+product for operating an actual veterinary practice (Q1.1, Q1.5
+team answer, Q3.1.1 team answer).
+
+== 2. Vision and Purpose
+
+=== 2.1 Why this software exists (Q1.5, Q3.1.1)
+
+*Primary purpose:* demonstrate Spring Framework patterns so developers
+can become familiar with the framework (Q1.5 team answer).
+
+*Acceptable secondary purpose:* serve as a fixture for talks, articles,
+and benchmarks (Q3.1.1 team answer: "a) and a little bit of c)").
+
+*Explicitly NOT a purpose:* running a real veterinary clinic
+(Q3.1.1 team answer: "Definitifly not b)").
+
+=== 2.2 What the software demonstrates
+
+The codebase is a curated walking tour of the Spring ecosystem
+(Q3.1.2):
+
+* Spring Boot auto-configuration and bootstrap
+* Spring MVC server-side controllers
+* Spring Data JPA repositories
+* Bean Validation (Jakarta `jakarta.validation`)
+* Thymeleaf server-side templating
+* Spring Cache with JCache + Caffeine
+* Multi-profile DB configuration (H2, MySQL, PostgreSQL)
+* Spring Boot Actuator
+* GraalVM native-image runtime hints
+* Internationalisation
+* Build with *both* Maven and Gradle (Q3.9.7.1 team answer: "to demo
+  both approaches")
+
+== 3. Stakeholders and Users
+
+=== 3.1 Real-world end users (Q1.3)
+
+`(team answer)` There are no real intended end users. The code itself
+is intended to be used as an example for developers.
+
+=== 3.2 Codebase consumers (Q1.4)
+
+Software engineers learning or evaluating Spring Boot. This is the
+*primary* audience.
+
+=== 3.3 Demo personas in use cases
+
+Because the running app has no end users, every use case (Q2.*) is
+modelled with a single synthetic actor:
+
+* *Test-User* `(team answer Q2.1.1 / Q2.2.1)` -- a generic
+  unauthenticated browser session that exercises the demonstrated
+  features.
+
+== 4. In Scope
+
+The features below are *in scope* because they are implemented in code
+and serve the demonstration purpose:
+
+[cols="1,4", options="header"]
+|===
+| Q-ID | Capability
+
+| Q2.1   | Find owners by last-name prefix (paginated)
+| Q2.2   | Create a new owner
+| Q2.3   | Edit an existing owner
+| Q2.4   | View owner details including pets and visits
+| Q2.5   | Add a pet to an owner
+| Q2.6   | Edit an existing pet
+| Q2.7   | Add a visit to a pet
+| Q2.8   | List veterinarians (HTML, paginated, cached)
+| Q2.9   | List veterinarians as JSON/XML for tutorial purposes
+          `(team answer Q2.9.1)`
+| Q2.10  | Welcome page
+| Q2.11  | Crash demo endpoint (`/oups`) for error-page demonstration
+| Q2.12  | Switch UI language via `?lang=xx`
+|===
+
+== 5. Out of Scope
+
+The following are *deliberately* not implemented (Q1.6, Q3.8.10):
+
+* Authentication, authorization, audit, CSRF, security headers
+  -- `(team answer Q3.8.11)` "it is a demo for the Spring Web-Framework,
+  not the Spring-Security Framework"
+* Appointments / scheduling
+* Billing, invoicing, payments
+* Prescriptions, vaccinations log, medical history
+* Inventory of medications
+* Reporting and analytics
+* Multi-tenant / multi-clinic support
+* Audit logging, soft-delete
+* Outbound notifications (email, SMS)
+* Domain-correct veterinary workflow `(team answer Q4.1.1: out of
+  scope -- this is just demo code)`
+
+== 6. Functional Requirements (PRD-Fxx)
+
+Each requirement traces to a use-case Q-ID; full Cockburn templates
+live in `specs/use-cases.adoc`.
+
+[cols="1,1,4", options="header"]
+|===
+| PRD-ID | Trace | Requirement
+
+| PRD-F01 | Q2.1 | The system shall list owners filtered by last-name prefix and paginate results (page size 5).
+| PRD-F02 | Q2.2 | The system shall create a new owner with first name, last name, address, city, and 10-digit telephone, validating all fields are non-blank and telephone matches `\d{10}`.
+| PRD-F03 | Q2.3 | The system shall edit an existing owner using the same validation as PRD-F02.
+| PRD-F04 | Q2.4 | The system shall display an owner's details together with all of their pets and the pets' visits.
+| PRD-F05 | Q2.5 | The system shall add a pet (name, birth date in the past, type) to an existing owner, rejecting duplicate names on the same owner.
+| PRD-F06 | Q2.6 | The system shall edit an existing pet, rejecting duplicate names on the same owner other than the pet being edited.
+| PRD-F07 | Q2.7 | The system shall record a visit (date defaulting to today, free-text description, description non-blank) for a pet.
+| PRD-F08 | Q2.8 | The system shall list veterinarians, paginated (page size 5), with the list cached under the `vets` cache.
+| PRD-F09 | Q2.9 | The system shall expose `GET /vets` returning the full vet list as JSON or XML based on `Accept` header.
+| PRD-F10 | Q2.10 | The system shall serve a welcome page at `GET /`.
+| PRD-F11 | Q2.11 | The system shall provide a `GET /oups` endpoint that intentionally throws, to demonstrate error-page rendering.
+| PRD-F12 | Q2.12 | The system shall switch the session locale via `?lang=xx` and support at least: en, de, es, pt, ru, ko, fa, tr.
+|===
+
+== 7. Non-Functional Requirements (PRD-NFxx)
+
+Ranking established by `(team answer Q4.8.4)`: top three quality goals
+are *Demoability*, *Readability*, *Maintainability*. ISO/IEC 25010
+characteristics are mapped where they make sense for a demo
+application:
+
+[cols="1,1,4", options="header"]
+|===
+| NF-ID | ISO 25010 | Requirement
+
+| PRD-NF01 | Demoability (custom) | Every feature must be self-evidently the demo of a Spring Framework capability; the smaller and more idiomatic the code, the better.
+| PRD-NF02 | Readability (custom) | Source code shall favour clarity over cleverness; no abstraction layer beyond what Spring conventions require.
+| PRD-NF03 | Maintainability | The codebase shall remain trivially buildable with both Maven and Gradle on Java 17 (Q3.2.1, Q3.9.7.1 team answer).
+| PRD-NF04 | Portability | The same code shall run unchanged against H2, MySQL, or PostgreSQL by switching Spring profile (Q3.2.3, Q4.3.1).
+| PRD-NF05 | Compatibility | A GraalVM native image build shall remain possible (Q3.2.4).
+| PRD-NF06 | Usability | The UI shall be available in at least the 8 shipped non-default languages (Q2.12, Q4.4.1).
+| PRD-NF07 | Accessibility | None required. `(team answer Q4.4.2: "since this is a demo, there are now accessiblility requirements.")`
+| PRD-NF08 | Performance | No quality scenarios. `(team answer Q4.2.1: "no quality scenarios are given. Architecture decisions purely rely on what the team wanted to show.")`
+| PRD-NF09 | Performance budget | Per `(team answer Q5.10)`: design assumptions are *<= 10 pets per owner* and *<= 100 visits per pet*. The owner-detail eager-load path (Q3.9.3) is acceptable within this budget.
+| PRD-NF10 | Reliability | No availability or RTO/RPO target. `(team unanswered Q4.5.2)`
+| PRD-NF11 | Security | None implemented; not for production deployment (Q3.8.10, team answer Q5.9: "yes, it is not for production. production deployment would be a real risk").
+|===
+
+== 8. Constraints
+
+* Java 17 (Q3.2.1)
+* Spring Boot 4.0.3 (Q3.2.1)
+* Both Maven and Gradle build files kept in sync `(team answer Q3.9.7.1)`
+* Database support: H2 (default), MySQL, PostgreSQL (Q3.2.3)
+* Schema is hand-managed in `src/main/resources/db/<vendor>/schema.sql`;
+  `spring.jpa.hibernate.ddl-auto=none` (Q3.9.5)
+* The `/oups` and `/actuator/*` endpoints are intentionally
+  unauthenticated `(team answer Q4.6.2, Q5.9)`
+
+== 9. Risks (carried forward from Q5)
+
+Phase 1 enumerated Q5.1..Q5.10. After team answers, the residual risks
+relevant to the *demo positioning* are:
+
+[cols="1,3,2", options="header"]
+|===
+| Q-ID | Risk | Mitigation per team answer
+
+| Q5.1 / Q4.6.2 | All actuator endpoints exposed unauthenticated | Accepted (demo) `(team answer)`
+| Q5.2 / Q3.8.10 | No authentication or audit | Accepted (this is the Spring Web demo, not Spring Security) `(team answer Q3.8.11)`
+| Q5.3 / Q3.9.3 | EAGER fetching can explode under large data | Bounded by PRD-NF09 budget `(team answer Q5.10)`
+| Q5.4 | Three hand-written vendor schemas can drift | No mitigation declared; lives with demo
+| Q5.5 | `CrashController` reachable in production code | Intentional -- it *is* the error demo (Q2.11)
+| Q5.6 | Telephone validation rejects non-10-digit numbers | Intentional demo of `@Pattern`
+| Q5.7 / Q3.9.7.1 | Two build systems double maintenance | Intentional `(team answer)`
+| Q5.8 | Vets cache eviction not wired | No write path exists; demo-only risk
+| Q5.9 | Production misuse | Accepted; "users understand it is a demo" `(team answer)`
+|===
+
+== 10. Acceptance for "Phase 0.5 done"
+
+This PRD is accepted as the Phase 2 synthesis of the Q1 branch when:
+
+. Every Q1.* leaf in `socratic/QUESTION_TREE.adoc` is referenced or
+  has a follow-up note here.
+. All `(team answer)` markers correspond to an answered Q-ID in
+  `socratic/OPEN_QUESTIONS.adoc`.
+. Functional requirements (PRD-Fxx) trace 1:1 to use cases in
+  `specs/use-cases.adoc`.
+. Non-functional requirements (PRD-NFxx) trace 1:1 to ISO 25010
+  characteristics or to the demo-specific quality goals declared by
+  team answer Q4.8.4.

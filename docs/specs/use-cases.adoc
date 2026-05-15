@@ -1,0 +1,215 @@
+= Specification -- Cockburn Use Cases
+:toc: left
+:toclevels: 3
+:sectnums:
+
+Phase 2 synthesis of the *Q2* branch of `../socratic/QUESTION_TREE.adoc`.
+
+Format follows Alistair Cockburn's "fully-dressed" use-case template:
+Primary Actor, Stakeholders and Interests, Preconditions, Trigger,
+Main Success Scenario, Extensions, Postconditions. Every clause cites
+a Q-ID and/or `file:line` evidence. Statements from team responses are
+marked `(team answer)`.
+
+== Common Actor
+
+For all use cases the primary actor is *Test-User* `(team answer
+Q2.1.1 / Q2.2.1)` -- an unauthenticated synthetic browser session. The
+running system has no real end users (Q1.3 team answer).
+
+== UC-01 Search for an Owner (Q2.1)
+
+[cols="1,4"]
+|===
+| Use-case Q-ID  | Q2.1
+| Primary Actor  | Test-User
+| Stakeholders   | Demo audience (sees Spring MVC + Spring Data paging)
+| Preconditions  | At least one Owner exists in the database (seed data in `db/<vendor>/data.sql`)
+| Trigger        | Test-User opens `GET /owners/find` and submits the form (Q2.1.2; `OwnerController.java:89-119`)
+| Main scenario  | 1. System renders the find form. +
+                   2. Test-User enters a last-name prefix and submits. +
+                   3. System calls `OwnerRepository.findByLastNameStartingWith(prefix, Pageable[size=5])` (`OwnerRepository.java:45`, `OwnerController.java:121-134`). +
+                   4. If exactly one match, system redirects to `GET /owners/{id}` (Q2.4). +
+                   5. Otherwise system renders `owners/ownersList.html` with pagination links.
+| Extensions     | 3a. Prefix is empty => repository treats `""` as match-all and returns all owners paged. +
+                   3b. Zero matches => system rejects the form field with code `notFound` and re-renders `findOwners.html` (`OwnerController.java:103-110`).
+| Postconditions | No state change; read-only path
+| Trace          | PRD-F01
+|===
+
+== UC-02 Add a New Owner (Q2.2)
+
+[cols="1,4"]
+|===
+| Use-case Q-ID  | Q2.2
+| Primary Actor  | Test-User
+| Stakeholders   | Demo audience (sees Bean Validation + Spring Data save)
+| Preconditions  | (none)
+| Trigger        | `GET /owners/new` then `POST /owners/new` (`OwnerController.java:72-87`)
+| Main scenario  | 1. System renders empty `createOrUpdateOwnerForm.html`. +
+                   2. Test-User submits firstName, lastName, address, city, telephone. +
+                   3. Bean Validation runs (`@NotBlank` on all 5 fields; `@Pattern("\\d{10}")` on telephone -- `Owner.java:51-62`, `Person.java:31-35`). +
+                   4. System invokes `OwnerRepository.save(owner)`. +
+                   5. System adds flash attribute `message = "New Owner Created"` and redirects to `/owners/{id}`.
+| Extensions     | 3a. Any validation failure => re-render the form with field errors (`OwnerController.java:78-82`).
+| Postconditions | One new row in `owners`; zero rows in `pets` or `visits`.
+| Trace          | PRD-F02
+|===
+
+== UC-03 Edit an Owner (Q2.3)
+
+[cols="1,4"]
+|===
+| Use-case Q-ID  | Q2.3
+| Primary Actor  | Test-User
+| Preconditions  | Owner with `ownerId` exists.
+| Trigger        | `GET /owners/{ownerId}/edit` then `POST /owners/{ownerId}/edit` (`OwnerController.java:136-159`)
+| Main scenario  | 1. System renders pre-filled form. +
+                   2. Test-User edits fields and submits. +
+                   3. Validation passes => `owner.setId(ownerId)`, `OwnerRepository.save(owner)`, flash `"Owner Values Updated"`, redirect to `/owners/{ownerId}`.
+| Extensions     | 2a. URL `ownerId` does not match the bound owner's id => `BindingResult` reject with global code; re-render the form (`OwnerController.java:142-148`). +
+                   2b. Bean Validation failure => re-render the form.
+| Postconditions | The row in `owners` is updated; the pet/visit graph is untouched.
+| Trace          | PRD-F03
+|===
+
+== UC-04 View Owner Detail (Q2.4)
+
+[cols="1,4"]
+|===
+| Use-case Q-ID  | Q2.4
+| Primary Actor  | Test-User
+| Preconditions  | Owner exists.
+| Trigger        | `GET /owners/{ownerId}` (`OwnerController.java:166-174`)
+| Main scenario  | 1. System loads owner. +
+                   2. Hibernate eagerly fetches `owner.pets` (`Owner.java:64`) and for each pet `pet.visits` (`Pet.java:55-58`). +
+                   3. System renders `owners/ownerDetails.html` with pets ordered by name, visits ordered by date ascending.
+| Postconditions | None.
+| Assumptions    | Page size budget (PRD-NF09): <= 10 pets per owner, <= 100 visits per pet `(team answer Q5.10)`.
+| Trace          | PRD-F04
+|===
+
+== UC-05 Add a Pet to an Owner (Q2.5)
+
+[cols="1,4"]
+|===
+| Use-case Q-ID  | Q2.5
+| Primary Actor  | Test-User
+| Preconditions  | Owner exists. `PetTypeRepository.findPetTypes()` returns at least one type.
+| Trigger        | `GET /owners/{ownerId}/pets/new` then POST same path (`PetController.java:99-127`)
+| Main scenario  | 1. System renders `pets/createOrUpdatePetForm.html` with pet-type options. +
+                   2. Test-User submits name, birth date, type. +
+                   3. `PetValidator.validate` runs (`PetValidator.java:30-54`): name required; type required if new; birth date required. +
+                   4. `Owner.getPet(name, false)` is consulted to reject duplicates (`Owner.java:108-110`, `PetController.java:108-110`). +
+                   5. Birth date must not be in the future (`PetController.java:113-115`). +
+                   6. `owner.addPet(pet)` then `OwnerRepository.save(owner)` cascade-persists; redirect to `/owners/{ownerId}`.
+| Extensions     | 3a/4a/5a. Validation failure => re-render the form with errors.
+| Postconditions | One new row in `pets` linked to owner; ordered by name on next render.
+| Trace          | PRD-F05
+|===
+
+== UC-06 Edit a Pet (Q2.6)
+
+[cols="1,4"]
+|===
+| Use-case Q-ID  | Q2.6
+| Primary Actor  | Test-User
+| Preconditions  | Pet with `petId` exists under owner.
+| Trigger        | `GET /owners/{ownerId}/pets/{petId}/edit` then POST same path (`PetController.java:129-160`)
+| Main scenario  | Same as UC-05 with two differences: +
+                   - duplicate-name check uses `Owner.getPet(name, false)` and ignores the pet currently being edited (`PetController.java:137-141`, `Owner.java:135-145`). +
+                   - `updatePetDetails(owner, pet)` copies the submitted fields onto the existing pet (`PetController.java:167-181`).
+| Postconditions | The existing pet row is updated; other pets and all visits remain unchanged.
+| Trace          | PRD-F06
+|===
+
+== UC-07 Add a Visit for a Pet (Q2.7)
+
+[cols="1,4"]
+|===
+| Use-case Q-ID  | Q2.7
+| Primary Actor  | Test-User
+| Preconditions  | Pet exists under owner.
+| Trigger        | `GET /owners/{ownerId}/pets/{petId}/visits/new` then POST same path (`VisitController.java:62-102`)
+| Main scenario  | 1. System builds an empty Visit; constructor sets `date = LocalDate.now()` (`Visit.java:48-50`). +
+                   2. Test-User submits description (and optionally a different date). +
+                   3. Validation: `@NotBlank` on description (`Visit.java:42`). +
+                   4. `owner.addVisit(petId, visit)` (`Owner.java:164-174`), `OwnerRepository.save(owner)`, redirect to `/owners/{ownerId}`.
+| Extensions     | 3a. Blank description => re-render `pets/createOrUpdateVisitForm.html`.
+| Postconditions | One new row in `visits` linked to pet.
+| Trace          | PRD-F07
+|===
+
+== UC-08 List Veterinarians (HTML, paginated, cached) (Q2.8)
+
+[cols="1,4"]
+|===
+| Use-case Q-ID  | Q2.8
+| Primary Actor  | Test-User
+| Trigger        | `GET /vets.html?page=N` (default page=1) -- `VetController.java:44-67`
+| Main scenario  | 1. System calls `VetRepository.findAll(Pageable[size=5])`. +
+                   2. The call hits the `@Cacheable("vets")` annotation (`VetRepository.java:54-56`); first call populates, subsequent calls are served from cache. +
+                   3. System renders `vets/vetList.html` with pagination model.
+| Postconditions | None; read-only path.
+| Trace          | PRD-F08
+|===
+
+== UC-09 List Veterinarians as JSON/XML (Q2.9)
+
+[cols="1,4"]
+|===
+| Use-case Q-ID  | Q2.9
+| Primary Actor  | Test-User (in the tutorial sense `(team answer Q2.9.1)`)
+| Trigger        | `GET /vets` with `Accept: application/json` or `application/xml`
+| Main scenario  | 1. `VetController.showResourcesVetList()` calls `VetRepository.findAll()` (`VetController.java:69-76`). +
+                   2. Result wrapped in `Vets` (`Vets.java:30-41`) and serialised via `@ResponseBody`. +
+                   3. XML serialisation works via `@XmlRootElement` + `jakarta.xml.bind`.
+| Postconditions | None.
+| Intent         | Tutorial-only -- demonstrates Spring's content negotiation `(team answer Q2.9.1)`.
+| Trace          | PRD-F09
+|===
+
+== UC-10 View Welcome Page (Q2.10)
+
+[cols="1,4"]
+|===
+| Use-case Q-ID  | Q2.10
+| Primary Actor  | Test-User
+| Trigger        | `GET /` (`WelcomeController.java:25-27`)
+| Main scenario  | System renders `welcome.html`.
+| Trace          | PRD-F10
+|===
+
+== UC-11 Trigger the Crash Demo (Q2.11)
+
+[cols="1,4"]
+|===
+| Use-case Q-ID  | Q2.11
+| Primary Actor  | Test-User
+| Trigger        | `GET /oups` (`CrashController.java:31-35`)
+| Main scenario  | Controller throws `RuntimeException("Expected: controller used to showcase what happens when an exception is thrown")`; Spring Boot's `BasicErrorController` renders `templates/error.html`.
+| Intent         | Demonstrates Spring Boot's default error-page mechanism.
+| Trace          | PRD-F11
+|===
+
+== UC-12 Switch UI Language (Q2.12)
+
+[cols="1,4"]
+|===
+| Use-case Q-ID  | Q2.12
+| Primary Actor  | Test-User
+| Trigger        | Any URL with query parameter `?lang=xx`
+| Main scenario  | `LocaleChangeInterceptor` (`WebConfiguration.java:44-58`) reads `lang`, updates the session locale via `SessionLocaleResolver` (`WebConfiguration.java:32-37`); subsequent renders use `messages_xx.properties` from `src/main/resources/messages/`.
+| Supported codes| en, de, es, pt, ru, ko, fa, tr, plus default.
+| Trace          | PRD-F12
+|===
+
+== Negative-space use cases (intentionally absent)
+
+For traceability the following are documented as *not* present, with
+team-confirmed rationale:
+
+* No login / logout use case -- Q3.8.11 team answer.
+* No appointment-booking use case -- Q4.1.1 team answer ("just Democode").
+* No billing / payment use case -- ibid.
+* No medical-record / prescription use case -- ibid.

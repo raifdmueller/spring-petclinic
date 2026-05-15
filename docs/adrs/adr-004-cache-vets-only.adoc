@@ -1,0 +1,55 @@
+= ADR-004 -- Cache only the Vets read path
+:icons: font
+
+* *Q-ID:* Q3.9.4
+* *Status:* Observed
+
+== Context
+
+Spring Cache is enabled application-wide via
+`@EnableCaching` in `CacheConfiguration.java:32`. A *single* named
+cache is configured: `"vets"` with statistics enabled
+(`CacheConfiguration.java:35-51`). Caffeine is the JCache backend
+(runtime dependency in `pom.xml`).
+
+Only `VetRepository.findAll()` and `VetRepository.findAll(Pageable)`
+are annotated `@Cacheable("vets")` (`VetRepository.java:44-56`).
+Owner / Pet / Visit reads are *not* cached.
+
+== Decision
+
+Cache *only* the vets read path; leave all other repository reads
+uncached.
+
+== Rationale
+
+`(team unanswered Q3.9.4.1)` -- "good, question. Can't answer it."
+
+Inferred from code (Q5.8):
+
+* `VetRepository` exposes no write methods (`save`, `delete`) -- there
+  is no admin path through which a Vet could be modified, so a *cache
+  eviction strategy is not required* today.
+* Owner / Pet / Visit reads *do* coexist with writes (UC-02/03/05/06/07);
+  caching them would require explicit `@CacheEvict` annotations on
+  every write path.
+
+== Status
+
+Marked *Observed* (rather than Accepted) because the team-stated
+rationale is missing. Phase 2 documentation records what the code
+shows; this ADR is the place to revisit if the team later articulates
+the original motivation.
+
+== Consequences
+
+Positive:
+
+* Vets listing (UC-08) is served from memory after the first call.
+* No eviction logic is required; the cache cannot go stale.
+
+Negative / latent:
+
+* If a write path for Vets is ever added (e.g., admin UI), the cache
+  *will* go stale (Q5.8) and `@CacheEvict` annotations must be added
+  to the corresponding repository methods.
