@@ -1,0 +1,67 @@
+= Socratic Code-Theory Recovery Artifacts
+:toc:
+
+This directory contains the *Phase 0.5 Socratic Code-Theory Recovery*
+artifacts for Spring PetClinic, produced per the workflow at
+https://llm-coding.github.io/Semantic-Anchors/brownfield/#phase-0-5-socratic-code-theory-recovery.
+
+== Files
+
+[cols="1,3", options="header"]
+|===
+| File | Purpose
+
+| `QUESTION_TREE.adoc`
+| Full hierarchical Socratic question tree (Q1..Q5) with ~80 leaves.
+  Each leaf is `[ANSWERED]` (with `file:line` evidence) or `[OPEN]`
+  (with category and ask role). Decomposition uses arc42 (12
+  chapters), Cockburn use cases, ISO/IEC 25010 (8 quality
+  characteristics), and Nygard ADRs as semantic anchors.
+
+| `OPEN_QUESTIONS.adoc`
+| The `[OPEN]` leaves only, grouped by ask role (Product Owner,
+  Architect, Operations, Domain Expert, Developer), each phrased to
+  be answerable in 1-3 sentences. Ends with a status-tracking table.
+|===
+
+== How to render
+
+docToolchain is already installed in the project root (`./dtcw`). To
+render these `.adoc` files to HTML / PDF:
+
+[source,bash]
+----
+./dtcw generateHTML
+./dtcw generatePDF
+----
+
+Output goes to `build/docs/` per `docToolchainConfig.groovy`.
+
+== Phase 1 status
+
+[cols="1,3", options="header"]
+|===
+| Step | Status
+
+| Build the question tree                         | DONE
+| Mark leaves [ANSWERED] with code evidence       | DONE (~64 leaves)
+| Mark leaves [OPEN] with category and ask role   | DONE (~16 leaves)
+| Distribute OPEN_QUESTIONS to ask roles          | *PENDING (humans)*
+| Phase 2 synthesis (PRD / arc42 / ADRs / tests)  | *PENDING (after answers)*
+|===
+
+== Treatment of bounded context
+
+Spring PetClinic was treated as *one* bounded context ("Veterinary
+Clinic Management") with three internal sub-domains visible in the
+Java package layout:
+
+* `org.springframework.samples.petclinic.owner` --
+  Owners + Pets + Visits
+* `org.springframework.samples.petclinic.vet` --
+  Veterinarians + Specialties
+* `org.springframework.samples.petclinic.system` --
+  cross-cutting web / cache / error / welcome configuration
+
+Shared `org.springframework.samples.petclinic.model` provides
+`BaseEntity`, `NamedEntity`, and `Person` superclasses.
