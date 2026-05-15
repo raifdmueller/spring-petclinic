@@ -30,16 +30,22 @@ identity is invisible. Who is supposed to use the deployed app -- vet
 clinic staff, customers, both? Walk-in receptionists vs. veterinarians
 vs. owners self-serving?
 
+Answer: it is just a code demo, so there are no real intended end users. The code itself is intended to be used as example for developers.
+
 === Q1.5 -- Why was this software built (vs. buying a vet clinic SaaS)?
 
 What is the project's reason to exist? The README implies "to
 demonstrate Spring", but please confirm the canonical positioning so
 Phase 2 PRD can state it correctly.
 
+Answer: yes, the primary purpose is to demonstrate Spring, so that developers can get familiar with the framework
+
 === Q2.1.1 / Q2.2.1 -- Primary actor of the owner search and creation
 use cases?
 
 Same as Q1.3 -- which role triggers these use cases?
+
+Answer: the role of a Test-User will it be
 
 === Q2.9.1 -- Why are *both* `/vets` (JSON/XML) and `/vets.html`
 exposed?
@@ -48,6 +54,8 @@ Who is the intended consumer of `/vets`? Is it an external integration
 partner, an internal admin tool, a sample for tutorial purposes only,
 or something else?
 
+Answer: sample for tutorial purpose only to show the JSON/XML Feature
+
 === Q3.1.1 -- Stated *business* goal of the application
 
 Does this software exist to (a) demonstrate Spring patterns, (b)
@@ -55,16 +63,22 @@ actually run a clinic, (c) be a fixture for benchmarks/talks, or (d)
 all of the above? Phase 2 PRD will frame everything around this
 answer.
 
+Answer: a) and a little bit of c). Definitifly not b)
+
 === Q4.4.2 -- Accessibility target
 
 Is there an accessibility commitment (e.g., WCAG 2.1 AA)? The
 templates rely on Bootstrap defaults; is that the policy or a gap?
+
+Answer: since this is a demo, there are now accessiblility requirements.
 
 === Q5.9 -- "Demo" status -- is production deployment a real risk?
 
 Should the repo carry a "not for production" banner / startup warning
 given the open actuator endpoints (Q5.1) and absence of auth (Q5.2),
 or is the convention "you take it from here"?
+
+Answer: yes, it is not for production. production deployment would be a real risk. But since users understand that is really a demo, nobody would think about deplyoing it to production, so no banner needed.
 
 == For: Architect
 
@@ -74,15 +88,21 @@ No `spring-boot-starter-security`, no CSRF, no auth filters. Is the
 omission a teaching choice (keep Spring MVC focus pure), a scope
 boundary (security shown elsewhere), or a "todo later"?
 
+Answer: it is a demo for the Spring Web-Framework, not the Spring-Security Framework
+
 === Q3.9.1.1 -- Why Spring Data JPA over JDBC / jOOQ / MyBatis?
 
 What were the considered alternatives and the deciding criterion?
 (Needed to back-fill ADR Q3.9.1.)
 
+Answer: the rationale was that these are the components to be demoed
+
 === Q3.9.2.1 -- Why server-side Thymeleaf over an SPA / REST-only?
 
 What ruled out a single-page front-end? Demo simplicity, audience,
 scope?
+
+Answer: again, it was a decition to demo Thymeleaf and not a more complex SPA framework which is not part of the Spring Eco-System
 
 === Q3.9.4.1 -- Why are *vets* cached but owners/pets are not?
 
@@ -90,10 +110,14 @@ Both reads pass through Spring Data, but only `VetRepository.findAll`
 is `@Cacheable`. Is it because Vets are read-mostly and small? Is
 caching owners/pets a future improvement?
 
+Answer: good, question. Can't answer it.
+
 === Q3.9.7.1 -- Why ship both Maven and Gradle builds?
 
 Two build systems doubles maintenance (Q5.7). Is this for audience
 choice, CI variant testing, or historical reasons?
+
+Answer: it is to demo both approaches
 
 === Q4.6.2 -- Is exposing *all* actuator endpoints intentional?
 
@@ -101,11 +125,15 @@ choice, CI variant testing, or historical reasons?
 `heapdump`, `threaddump`, `beans`, etc. unauthenticated. Acceptable
 for the demo, gap for production -- which intent stands?
 
+Answer: Acceptable for the demo and for simplicity
+
 === Q4.8.4 -- Ranked priority of ISO 25010 quality goals
 
 Please rank: Functional Suitability, Performance Efficiency,
 Compatibility, Usability, Reliability, Security, Maintainability,
 Portability. Phase 2 arc42 chapter 10 needs an ordering.
+
+Answer: top 3 are Demoability, Readability, Maintainablility
 
 == For: Operations
 
@@ -114,10 +142,14 @@ Portability. Phase 2 arc42 chapter 10 needs an ordering.
 Are there latency, throughput, or availability targets the service is
 expected to meet? (No SLO is currently documented.)
 
+Answer: for performance or SLA constraints.
+
 === Q3.7.3 -- Kubernetes manifest details and intent
 
 What does the `k8s/` deployment topology look like (replicas, DB
 hosting, ingress) and what environment is it intended for?
+
+Answer: can't answer it.
 
 === Q3.7.4 -- Production deployment topology
 
@@ -125,21 +157,29 @@ If/when the app is deployed for real use, what does the target
 topology look like (single VM, autoscaling group, K8s cluster, managed
 DB)?
 
+Answer: can't answer it.
+
 === Q4.2.1 -- Latency / throughput targets
 
 Concrete numbers (p50/p95) would let Phase 2 set quality scenarios for
 arc42 chapter 10.
+
+Answer: no quality scenarios are given. Architecture decisions purely rely on what the team wanted to show
 
 === Q4.5.2 -- Recovery and availability targets
 
 RTO, RPO, single-instance vs. HA? Drives what changes are needed
 beyond the demo defaults.
 
+Answer: can't answer it
+
 === Q5.10 -- Performance budget for owner-detail page
 
 Owner detail eagerly loads pets *and* visits (Q3.9.3). Is there an
 expected upper bound (pets per owner, visits per pet) we should design
 to?
+
+Answer: let's chose 10 pets per Owner and 100 visits per pet
 
 == For: Domain Expert (Veterinary Clinic SME)
 
@@ -150,6 +190,8 @@ capabilities are missing from the model (e.g., appointments, billing,
 prescriptions, vaccinations log, inventory, reminders)? Even a short
 "top 5 gaps" list would let Phase 2 PRD scope the system honestly.
 
+Answer: can't answer this. Just a Democode
+
 == For: Developer
 
 === Q4.7.2 -- Static analysis policy
@@ -157,6 +199,8 @@ prescriptions, vaccinations log, inventory, reminders)? Even a short
 No Checkstyle/SpotBugs/PMD config was found. Is there a team
 convention applied via IDE / CI not visible in the repo, or is static
 analysis simply not used?
+
+Answer: not known to me
 
 == Status Tracking
 
